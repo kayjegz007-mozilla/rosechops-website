@@ -16,7 +16,7 @@ export default function Home() {
     if ("scrollRestoration" in window.history) {
       window.history.scrollRestoration = "manual";
     }
-
+    
     if (window.location.hash) {
       window.history.replaceState(null, "", window.location.pathname);
     }
