@@ -93,22 +93,19 @@ function getAbujaWeekdayShort(): string {
 
   return parts.find((p) => p.type === "weekday")?.value || "Wed";
 }
-
 export default function DailySpecialsBanner() {
-  const [todayKey, setTodayKey] = useState<string>("Wed");
-  const [selectedDay, setSelectedDay] = useState<string>("Wed");
-
-  useEffect(() => {
-    const abujaDay = getAbujaWeekdayShort();
-    setTodayKey(abujaDay);
-    setSelectedDay(abujaDay);
-  }, []);
+  const [todayKey] = useState<string>(() => getAbujaWeekdayShort());
+  const [selectedDay, setSelectedDay] = useState<string>(() =>
+    getAbujaWeekdayShort()
+  );
 
   const activePromo =
-    WEEKLY_PROMOS.find((p) => p.dayKey === selectedDay) || WEEKLY_PROMOS[2];
+    WEEKLY_PROMOS.find((p) => p.dayKey === selectedDay) || WEEKLY_PROMOS[0];
+
   const isToday = activePromo.dayKey === todayKey;
 
   const whatsappClaimUrl =
+
     "https://wa.me" +
     encodeURIComponent(
       "Hello RoseChops! I'd like to claim the " +

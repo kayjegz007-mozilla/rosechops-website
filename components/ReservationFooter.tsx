@@ -69,14 +69,13 @@ export default function ReservationFooter() {
   const [submitted, setSubmitted] = useState(false);
   const [locating, setLocating] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
-  const [status, setStatus] = useState<{
+    const [status, setStatus] = useState<{
     isOpen: boolean;
     label: string;
     subtext: string;
-  } | null>(null);
+  }>(() => getAbujaKitchenStatus());
 
   useEffect(() => {
-    setStatus(getAbujaKitchenStatus());
     const timer = setInterval(() => {
       setStatus(getAbujaKitchenStatus());
     }, 60000);
