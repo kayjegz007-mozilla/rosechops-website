@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { MENU_ITEMS, MenuCategory, MenuItem } from "@/data/restaurantData";
 
@@ -47,6 +47,22 @@ const ABUJA_AREAS = [
   { name: "Gwarinpa / Life Camp", fee: 3500 },
 ];
 
+const PAYMENT_METHODS = [
+  "Bank Transfer",
+  "Card / Online",
+  "Pay on Delivery (POS / Cash)",
+  "USSD",
+] as const;
+
+type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+interface PastOrderRecord {
+  id: string;
+  date: string;
+  items: BagItem[];
+  total: number;
+}
+
 function parseNairaPrice(priceStr: string): number {
   const digits = priceStr.replace(/[^0-9]/g, "");
   return digits ? Number(digits) : 0;
@@ -71,6 +87,69 @@ export default function MenuSection() {
   const [selectedArea, setSelectedArea] = useState<string>(ABUJA_AREAS[0].name);
   const [streetAddress, setStreetAddress] = useState<string>("");
   const [customerName, setCustomerName] = useState<string>("");
+
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("Bank Transfer");
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [orderHistory, setOrderHistory] = useState<PastOrderRecord[]>([]);
+  const [isUpsellExpanded, setIsUpsellExpanded] = useState<boolean>(false);
+  const [upsellTab, setUpsellTab] = useState<"menu" | "favorites" | "history">( "menu");
+  const [hasLoadedStorage, setHasLoadedStorage] = useState<boolean>(false);
+
+  // 1. Load saved cart, payment preference, favorites & order history on mount
+  useEffect(() => {
+    try {
+      const savedBag = localStorage.getItem("rosechops_bag");
+      const savedPayment = localStorage.getItem("rosechops_payment");
+      const savedFavs = localStorage.getItem("rosechops_favorites");
+      const savedHistory = localStorage.getItem("rosechops_history");
+
+      if (savedBag) setBag(JSON.parse(savedBag));
+      if (savedPayment) setPaymentMethod(savedPayment as PaymentMethod);
+      if (savedFavs) setFavoriteIds(JSON.parse(savedFavs));
+      if (savedHistory) setOrderHistory(JSON.parse(savedHistory));
+    } catch {
+      // Ignore storage parse errors
+    } finally {
+      setHasLoadedStorage(true);
+    }
+  }, []);
+
+  // 2. Persist changes to localStorage whenever cart or preferences update
+  useEffect(() => {
+    if (!hasLoadedStorage) return;
+    try {
+      localStorage.setItem("rosechops_bag", JSON.stringify(bag));
+      localStorage.setItem("rosechops_payment", paymentMethod);
+      localStorage.setItem("rosechops_favorites", JSON.stringify(favoriteIds));
+      localStorage.setItem("rosechops_history", JSON.stringify(orderHistory));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [bag, paymentMethod, favoriteIds, orderHistory, hasLoadedStorage]);
+
+  function toggleFavorite(dishId: string) {
+    setFavoriteIds((prev) =>
+      prev.includes(dishId)
+        ? prev.filter((id) => id !== dishId)
+        : [...prev, dishId]
+    );
+  }
+
+  function recordOrderToHistory() {
+    if (bag.length === 0) return;
+    const newRecord: PastOrderRecord = {
+      id: "ord-" + Date.now(),
+      date: new Date().toLocaleDateString("en-NG", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }),
+      items: bag,
+      total: grandTotal,
+    };
+    setOrderHistory((prev) => [newRecord, ...prev].slice(0, 10));
+  }
+
 
   const filteredItems = MENU_ITEMS.filter((item) => {
     const matchesCategory =
@@ -181,6 +260,7 @@ export default function MenuSection() {
     } else {
       lines.push("Order Type: Pickup at Wuse 2");
     }
+    lines.push("Payment Method: " + paymentMethod);
     lines.push("Total: " + formatNaira(grandTotal));
 
     if (customerName.trim()) {
@@ -563,13 +643,12 @@ export default function MenuSection() {
           </div>
         )}
 
-        {/* Slide-Over Multi-Dish Order Bag Drawer */}
-        {isBagOpen && (
+        {/* Slide-Over Multi-Dish Order Bag Drawer */} {isBagOpen && (
           <div className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-sm flex justify-end">
-            <div className="bg-white w-full max-w-md h-full flex flex-col shadow-2xl overflow-y-auto">
-              <div className="p-6 border-b border-stone-200 flex items-center justify-between sticky top-0 bg-white z-10">
+            <div className="bg-white w-full max-w-md h-[100dvh] max-h-[100dvh] flex flex-col justify-between shadow-2xl overflow-hidden">
+              <div className="p-4 sm:p-6 border-b border-stone-200 flex items-center justify-between bg-white shrink-0">
                 <div>
-                  <h3 className="text-xl font-bold text-stone-950">
+                  <h3 className="text-lg sm:text-xl font-bold text-stone-950">
                     Your RoseChops Bag
                   </h3>
                   <p className="text-xs text-stone-500">
@@ -586,7 +665,7 @@ export default function MenuSection() {
                 </button>
               </div>
 
-              <div className="p-6 space-y-6 flex-grow">
+              <div className="p-4 sm:p-6 space-y-5 flex-1 min-h-0 overflow-y-auto overscroll-contain">
                 {bag.length === 0 ? (
                   <div className="text-center py-12 space-y-3">
                     <p className="text-stone-500 text-sm">
@@ -706,6 +785,34 @@ export default function MenuSection() {
                           />
                         </div>
                       )}
+
+                      {/* Preferred Payment Method */}
+                      <div className="space-y-2 pt-2">
+                        <p className="text-xs font-bold uppercase text-stone-500">
+                          Preferred Payment Method
+                        </p>
+                        <div className="grid grid-cols-2 gap-2">
+                          {PAYMENT_METHODS.map((method) => {
+                            const active = paymentMethod === method;
+                            return (
+                              <button
+                                type="button"
+                                key={method}
+                                onClick={() => setPaymentMethod(method)}
+                                className={
+                                  active
+                                    ? "py-2 px-2.5 rounded-lg border text-left text-xs font-bold border-amber-500 bg-amber-50 text-stone-950 transition cursor-pointer"
+                                    : "py-2 px-2.5 rounded-lg border text-left text-xs font-medium border-stone-200 bg-stone-50 text-stone-700 hover:border-stone-300 transition cursor-pointer"
+                                }
+                              >
+                                {method}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                      
+
                     </div>
                   </>
                 )}
@@ -754,6 +861,226 @@ export default function MenuSection() {
             </div>
           </div>
         )}
+
+        {/* Expandable Base Shelf: Add More Items / Favorites / History */}
+        <div className="pt-3 border-t border-stone-200">
+          <button
+            type="button"
+            onClick={() => setIsUpsellExpanded((prev) => !prev)}
+            className="w-full flex items-center justify-between py-2.5 px-3.5 rounded-xl bg-stone-100 hover:bg-amber-50 border border-stone-200 hover:border-amber-400 text-xs font-bold text-stone-900 transition cursor-pointer"
+          >
+            <span>+ Add More Items, Favorites &amp; Past Orders</span>
+            <span className="text-amber-600">
+              {isUpsellExpanded ? "Hide ▲" : "Browse ▼"}
+            </span>
+          </button>
+
+          {isUpsellExpanded && (
+            <div className="mt-3 space-y-3 bg-stone-50 border border-stone-200 rounded-xl p-3">
+              {/* Shelf Switcher Tabs */}
+              <div className="flex gap-1.5 border-b border-stone-200 pb-2">
+                <button
+                  type="button"
+                  onClick={() => setUpsellTab("menu")}
+                  className={
+                    upsellTab === "menu"
+                      ? "px-2.5 py-1 rounded-md text-[11px] font-bold bg-stone-950 text-amber-400 cursor-pointer"
+                      : "px-2.5 py-1 rounded-md text-[11px] font-semibold text-stone-600 hover:bg-stone-200 cursor-pointer"
+                  }
+                >
+                  Quick Menu
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUpsellTab("favorites")}
+                  className={
+                    upsellTab === "favorites"
+                      ? "px-2.5 py-1 rounded-md text-[11px] font-bold bg-stone-950 text-amber-400 cursor-pointer"
+                      : "px-2.5 py-1 rounded-md text-[11px] font-semibold text-stone-600 hover:bg-stone-200 cursor-pointer"
+                  }
+                >
+                  Favorites ({favoriteIds.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUpsellTab("history")}
+                  className={
+                    upsellTab === "history"
+                      ? "px-2.5 py-1 rounded-md text-[11px] font-bold bg-stone-950 text-amber-400 cursor-pointer"
+                      : "px-2.5 py-1 rounded-md text-[11px] font-semibold text-stone-600 hover:bg-stone-200 cursor-pointer"
+                  }
+                >
+                  Past Orders ({orderHistory.length})
+                </button>
+              </div>
+
+              {/* Tab 1: Horizontal 7-Dish Carousel + 8th "Shop From Menu" Card */}
+              {upsellTab === "menu" && (
+                <div className="flex gap-3 overflow-x-auto pb-2 snap-x">
+                  {MENU_ITEMS.slice(0, 7).map((dish) => {
+                    const isFav = favoriteIds.includes(dish.id);
+                    return (
+                      <div
+                        key={dish.id}
+                        className="min-w-[155px] max-w-[155px] snap-start bg-white rounded-xl border border-stone-200 overflow-hidden flex flex-col justify-between shrink-0 shadow-xs"
+                      >
+                        <div className="relative h-24 w-full bg-stone-200">
+                          <Image
+                            src={dish.image}
+                            alt={dish.name}
+                            fill
+                            className="object-cover"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => toggleFavorite(dish.id)}
+                            aria-label="Save to favorites"
+                            className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full bg-stone-950/75 text-xs flex items-center justify-center cursor-pointer"
+                          >
+                            <span
+                              className={
+                                isFav
+                                  ? "text-rose-400"
+                                  : "text-white"
+                              }
+                            >
+                              ♥
+                            </span>
+                          </button>
+                        </div>
+
+                        <div className="p-2.5 flex-grow flex flex-col justify-between space-y-2">
+                          <div>
+                            <p className="text-xs font-bold text-stone-900 line-clamp-1">
+                              {dish.name}
+                            </p>
+                            <p className="text-[11px] font-semibold text-amber-600">
+                              {dish.price}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => addToBag(dish, [])}
+                            className="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-[11px] py-1.5 rounded-md transition cursor-pointer"
+                          >
+                            + Add
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {/* 8th Card: Shop From Full Menu CTA */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsBagOpen(false);
+                      const menuEl =
+                        document.getElementById("menu");
+                      if (menuEl) {
+                        menuEl.scrollIntoView({
+                          behavior: "smooth",
+                        });
+                      }
+                    }}
+                    className="min-w-[155px] max-w-[155px] snap-start bg-stone-950 hover:bg-stone-900 text-white rounded-xl border border-amber-500/50 p-4 flex flex-col items-center justify-center text-center space-y-2 shrink-0 cursor-pointer transition"
+                  >
+                    <span className="h-9 w-9 rounded-full bg-amber-500 text-stone-950 font-extrabold text-base flex items-center justify-center">
+                      →
+                    </span>
+                    <p className="text-xs font-bold text-amber-400">
+                      Shop From Menu
+                    </p>
+                    <p className="text-[10px] text-stone-300 leading-snug">
+                      Browse all {MENU_ITEMS.length} RoseChops dishes &amp; drinks
+                    </p>
+                  </button>
+                </div>
+              )}
+
+              {/* Tab 2: Client Favorite Orders */}
+              {upsellTab === "favorites" && (
+                <div className="space-y-2 max-h-44 overflow-y-auto">
+                  {favoriteIds.length === 0 ? (
+                    <p className="text-xs text-stone-500 text-center py-4">
+                      Tap ♥ on any dish to save your favorites here.
+                    </p>
+                  ) : (
+                    MENU_ITEMS.filter((d) =>
+                      favoriteIds.includes(d.id)
+                    ).map((favDish) => (
+                      <div
+                        key={favDish.id}
+                        className="flex items-center justify-between gap-2 bg-white p-2 rounded-lg border border-stone-200"
+                      >
+                        <div>
+                          <p className="text-xs font-bold text-stone-900">
+                            {favDish.name}
+                          </p>
+                          <p className="text-[11px] text-amber-600 font-semibold">
+                            {favDish.price}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => addToBag(favDish, [])}
+                          className="bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-[11px] px-2.5 py-1.5 rounded-md cursor-pointer"
+                        >
+                          + Add
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {/* Tab 3: Order History Re-Order */}
+              {upsellTab === "history" && (
+                <div className="space-y-2 max-h-44 overflow-y-auto">
+                  {orderHistory.length === 0 ? (
+                    <p className="text-xs text-stone-500 text-center py-4">
+                      Your past WhatsApp orders will appear here for 1-tap re-ordering.
+                    </p>
+                  ) : (
+                    orderHistory.map((past) => (
+                      <div
+                        key={past.id}
+                        className="bg-white p-2.5 rounded-lg border border-stone-200 flex items-center justify-between gap-2"
+                      >
+                        <div>
+                          <p className="text-[11px] font-bold text-stone-800">
+                            {past.date} • {past.items.length} item(s)
+                          </p>
+                          <p className="text-[11px] text-stone-500 line-clamp-1">
+                            {past.items
+                              .map((i) => i.dish.name)
+                              .join(", ")}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            past.items.forEach((item) =>
+                              addToBag(
+                                item.dish,
+                                item.selectedOptions
+                              )
+                            );
+                          }}
+                          className="bg-stone-950 hover:bg-stone-800 text-amber-400 font-bold text-[11px] px-2.5 py-1.5 rounded-md shrink-0 cursor-pointer"
+                        >
+                          Re-order
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+
       </div>
     </section>
   );

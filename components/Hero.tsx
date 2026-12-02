@@ -77,16 +77,22 @@ export default function Hero() {
       </video>
 
       {/* Dark Gradient Overlay so Navbar & Headline Stay Crisp */}
-      <div className="absolute inset-0 bg-gradient-to-b from-stone-950/75 via-stone-950/55 to-stone-950" />
+      <div className="absolute inset-0 bg-gradient-to-b from-stone-950/55 via-stone-950/55 to-stone-950" />
 
       {/* Centered Foreground Content */}
       <div className="relative z-10 max-w-5xl mx-auto text-center space-y-6">
         
         {/* 4.5-Star Rating Social Proof Pill */}
-        <div className="inline-flex items-center gap-2.5 bg-stone-950/75 backdrop-blur-sm border border-amber-500/40 px-4 py-1.5 rounded-full text-sm">
-          <span className="text-amber-400 tracking-tighter">★★★★☆</span>
-          <span className="font-semibold text-amber-300">4.5 Star Rated</span>
-          <span className="text-stone-200">• Loved by 500+ local diners</span>
+                <div className="inline-flex items-center justify-center gap-1.5 sm:gap-2.5 whitespace-nowrap bg-stone-950/75 backdrop-blur-sm border border-amber-500/40 px-3 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-sm">
+          <span className="text-[10px] sm:text-sm text-amber-400 tracking-tighter">
+            ★★★★☆
+          </span>
+          <span className="font-semibold text-amber-300">
+            4.5 Star Rated
+          </span>
+          <span className="text-stone-200">
+            • Loved by 500+ local diners
+          </span>
         </div>
 
         {/* Main Headline */}
