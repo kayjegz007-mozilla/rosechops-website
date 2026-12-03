@@ -167,7 +167,7 @@ export default function MenuSection() {
   const safePage = Math.min(currentPage, totalPages);
   const startIndex = (safePage - 1) * ITEMS_PER_PAGE;
   const paginatedItems = filteredItems.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-
+  
   function goToPage(page: number) {
     const target = Math.max(1, Math.min(page, totalPages));
     setCurrentPage(target);
@@ -363,7 +363,7 @@ export default function MenuSection() {
                       : "px-4 py-2 rounded-full text-sm font-semibold transition cursor-pointer bg-stone-100 text-stone-700 hover:bg-stone-200"
                   }
                 >
-                                    {category}
+                  {category}
                 </button>
               );
             })}
@@ -409,18 +409,41 @@ export default function MenuSection() {
         ) : (
           <>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {paginatedItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="bg-white rounded-xl border border-stone-200 hover:border-amber-400 transition overflow-hidden flex flex-col shadow-sm"
-                >
-                  <div className="relative h-48 w-full bg-stone-200">
-                    <Image
-                      src={item.image}
-                      alt={item.name}
-                      fill
-                      className="object-cover"
-                    />
+              {paginatedItems.map((item) => {
+                const isFav = favoriteIds.includes(item.id);
+                return (
+                  <div
+                    key={item.id}
+                    className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-sm hover:shadow-lg transition flex flex-col justify-between"
+                  >
+                    <div className="relative h-48 w-full bg-stone-200">
+                      <Image
+                        src={item.image}
+                        alt={item.name}
+                        fill
+                        className="object-cover"
+                      />
+                      
+                      <button
+                        type="button"
+                        onClick={() => toggleFavorite(item.id)}
+                        aria-label={
+                          isFav
+                            ? `Remove ${item.name} from favorites`
+                            : `Save ${item.name} to favorites`
+                        }
+                        className="absolute top-3 right-3 h-9 w-9 rounded-full bg-stone-950/75 hover:bg-stone-950 backdrop-blur-sm border border-white/15 flex items-center justify-center text-base transition cursor-pointer shadow-md"
+                      >
+                        <span
+                          className={
+                            isFav
+                              ? "text-rose-500 scale-110 transition-transform"
+                              : "text-white/90 hover:text-rose-400 transition-colors"
+                          }
+                        >
+                          ♥
+                        </span>
+                      </button>
                     <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
                       {item.popular && (
                         <span className="bg-stone-950/90 text-amber-400 text-xs font-semibold px-2.5 py-1 rounded-full">
@@ -488,7 +511,8 @@ export default function MenuSection() {
                     </div>
                   </div>
                 </div>
-              ))}
+              );
+              })}
             </div>
 
             {/* Pagination Controls */}
@@ -812,273 +836,272 @@ export default function MenuSection() {
                         </div>
                       </div>
                       
-
-                    </div>
-                  </>
-                )}
-              </div>
-
-              {bag.length > 0 && (
-                <div className="p-6 border-t border-stone-200 bg-stone-50 space-y-4 sticky bottom-0">
-                  <div className="space-y-1.5 text-sm">
-                    <div className="flex justify-between text-stone-600">
-                      <span>Subtotal</span>
-                      <span>{formatNaira(subtotal)}</span>
-                    </div>
-                    {orderType === "Delivery" && (
-                      <div className="flex justify-between text-stone-600">
-                        <span>Delivery ({areaObj.name.split("/")[0].trim()})</span>
-                        <span>{formatNaira(deliveryFee)}</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between text-base font-extrabold text-stone-950 pt-2 border-t border-stone-200">
-                      <span>Total</span>
-                      <span className="text-amber-600">
-                        {formatNaira(grandTotal)}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setBag([])}
-                      className="px-3.5 py-3 rounded-lg border border-stone-300 text-xs font-semibold text-stone-600 hover:bg-stone-200 transition cursor-pointer"
-                    >
-                      Clear
-                    </button>
-                    <a
-                      href={buildWhatsAppCheckoutUrl()}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-lg text-sm text-center transition shadow-md"
-                    >
-                      Send Order via WhatsApp
-                    </a>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Expandable Base Shelf: Add More Items / Favorites / History */}
-        <div className="pt-3 border-t border-stone-200">
-          <button
-            type="button"
-            onClick={() => setIsUpsellExpanded((prev) => !prev)}
-            className="w-full flex items-center justify-between py-2.5 px-3.5 rounded-xl bg-stone-100 hover:bg-amber-50 border border-stone-200 hover:border-amber-400 text-xs font-bold text-stone-900 transition cursor-pointer"
-          >
-            <span>+ Add More Items, Favorites &amp; Past Orders</span>
-            <span className="text-amber-600">
-              {isUpsellExpanded ? "Hide ▲" : "Browse ▼"}
-            </span>
-          </button>
-
-          {isUpsellExpanded && (
-            <div className="mt-3 space-y-3 bg-stone-50 border border-stone-200 rounded-xl p-3">
-              {/* Shelf Switcher Tabs */}
-              <div className="flex gap-1.5 border-b border-stone-200 pb-2">
-                <button
-                  type="button"
-                  onClick={() => setUpsellTab("menu")}
-                  className={
-                    upsellTab === "menu"
-                      ? "px-2.5 py-1 rounded-md text-[11px] font-bold bg-stone-950 text-amber-400 cursor-pointer"
-                      : "px-2.5 py-1 rounded-md text-[11px] font-semibold text-stone-600 hover:bg-stone-200 cursor-pointer"
-                  }
-                >
-                  Quick Menu
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setUpsellTab("favorites")}
-                  className={
-                    upsellTab === "favorites"
-                      ? "px-2.5 py-1 rounded-md text-[11px] font-bold bg-stone-950 text-amber-400 cursor-pointer"
-                      : "px-2.5 py-1 rounded-md text-[11px] font-semibold text-stone-600 hover:bg-stone-200 cursor-pointer"
-                  }
-                >
-                  Favorites ({favoriteIds.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setUpsellTab("history")}
-                  className={
-                    upsellTab === "history"
-                      ? "px-2.5 py-1 rounded-md text-[11px] font-bold bg-stone-950 text-amber-400 cursor-pointer"
-                      : "px-2.5 py-1 rounded-md text-[11px] font-semibold text-stone-600 hover:bg-stone-200 cursor-pointer"
-                  }
-                >
-                  Past Orders ({orderHistory.length})
-                </button>
-              </div>
-
-              {/* Tab 1: Horizontal 7-Dish Carousel + 8th "Shop From Menu" Card */}
-              {upsellTab === "menu" && (
-                <div className="flex gap-3 overflow-x-auto pb-2 snap-x">
-                  {MENU_ITEMS.slice(0, 7).map((dish) => {
-                    const isFav = favoriteIds.includes(dish.id);
-                    return (
-                      <div
-                        key={dish.id}
-                        className="min-w-[155px] max-w-[155px] snap-start bg-white rounded-xl border border-stone-200 overflow-hidden flex flex-col justify-between shrink-0 shadow-xs"
+                      {/* Expandable Base Shelf: Add More Items / Favorites / History */}
+                    <div className="pt-3 border-t border-stone-200">
+                      <button
+                        type="button"
+                        onClick={() => setIsUpsellExpanded((prev) => !prev)}
+                        className="w-full flex items-center justify-between py-2.5 px-3.5 rounded-xl bg-stone-100 hover:bg-amber-50 border border-stone-200 hover:border-amber-400 text-xs font-bold text-stone-900 transition cursor-pointer"
                       >
-                        <div className="relative h-24 w-full bg-stone-200">
-                          <Image
-                            src={dish.image}
-                            alt={dish.name}
-                            fill
-                            className="object-cover"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => toggleFavorite(dish.id)}
-                            aria-label="Save to favorites"
-                            className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full bg-stone-950/75 text-xs flex items-center justify-center cursor-pointer"
-                          >
-                            <span
+                        <span>+ Add More Items, Favorites &amp; Past Orders</span>
+                        <span className="text-amber-600">
+                          {isUpsellExpanded ? "Hide ▲" : "Browse ▼"}
+                        </span>
+                      </button>
+
+                      {isUpsellExpanded && (
+                        <div className="mt-3 space-y-3 bg-stone-50 border border-stone-200 rounded-xl p-3">
+                          {/* Shelf Switcher Tabs */}
+                          <div className="flex gap-1.5 border-b border-stone-200 pb-2">
+                            <button
+                              type="button"
+                              onClick={() => setUpsellTab("menu")}
                               className={
-                                isFav
-                                  ? "text-rose-400"
-                                  : "text-white"
+                                upsellTab === "menu"
+                                  ? "px-2.5 py-1 rounded-md text-[11px] font-bold bg-stone-950 text-amber-400 cursor-pointer"
+                                  : "px-2.5 py-1 rounded-md text-[11px] font-semibold text-stone-600 hover:bg-stone-200 cursor-pointer"
                               }
                             >
-                              ♥
-                            </span>
-                          </button>
-                        </div>
-
-                        <div className="p-2.5 flex-grow flex flex-col justify-between space-y-2">
-                          <div>
-                            <p className="text-xs font-bold text-stone-900 line-clamp-1">
-                              {dish.name}
-                            </p>
-                            <p className="text-[11px] font-semibold text-amber-600">
-                              {dish.price}
-                            </p>
+                              Quick Menu
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setUpsellTab("favorites")}
+                              className={
+                                upsellTab === "favorites"
+                                  ? "px-2.5 py-1 rounded-md text-[11px] font-bold bg-stone-950 text-amber-400 cursor-pointer"
+                                  : "px-2.5 py-1 rounded-md text-[11px] font-semibold text-stone-600 hover:bg-stone-200 cursor-pointer"
+                              }
+                            >
+                              Favorites ({favoriteIds.length})
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setUpsellTab("history")}
+                              className={
+                                upsellTab === "history"
+                                  ? "px-2.5 py-1 rounded-md text-[11px] font-bold bg-stone-950 text-amber-400 cursor-pointer"
+                                  : "px-2.5 py-1 rounded-md text-[11px] font-semibold text-stone-600 hover:bg-stone-200 cursor-pointer"
+                              }
+                            >
+                              Past Orders ({orderHistory.length})
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => addToBag(dish, [])}
-                            className="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-[11px] py-1.5 rounded-md transition cursor-pointer"
-                          >
-                            + Add
-                          </button>
+
+                          {/* Tab 1: Horizontal 7-Dish Carousel + 8th "Shop From Menu" Card */}
+                          {upsellTab === "menu" && (
+                            <div className="flex gap-3 overflow-x-auto pb-2 snap-x">
+                              {MENU_ITEMS.slice(0, 7).map((dish) => {
+                                const isFav = favoriteIds.includes(dish.id);
+                                return (
+                                  <div
+                                    key={dish.id}
+                                    className="min-w-[155px] max-w-[155px] snap-start bg-white rounded-xl border border-stone-200 overflow-hidden flex flex-col justify-between shrink-0 shadow-xs"
+                                  >
+                                    <div className="relative h-24 w-full bg-stone-200">
+                                      <Image
+                                        src={dish.image}
+                                        alt={dish.name}
+                                        fill
+                                        className="object-cover"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleFavorite(dish.id)}
+                                        aria-label="Save to favorites"
+                                        className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full bg-stone-950/75 text-xs flex items-center justify-center cursor-pointer"
+                                      >
+                                        <span
+                                          className={
+                                            isFav
+                                              ? "text-rose-400"
+                                              : "text-white"
+                                          }
+                                        >
+                                          ♥
+                                        </span>
+                                      </button>
+                                    </div>
+
+                                    <div className="p-2.5 flex-grow flex flex-col justify-between space-y-2">
+                                      <div>
+                                        <p className="text-xs font-bold text-stone-900 line-clamp-1">
+                                          {dish.name}
+                                        </p>
+                                        <p className="text-[11px] font-semibold text-amber-600">
+                                          {dish.price}
+                                        </p>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => addToBag(dish, [])}
+                                        className="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-[11px] py-1.5 rounded-md transition cursor-pointer"
+                                      >
+                                        + Add
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+
+                              {/* 8th Card: Shop From Full Menu CTA */}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setIsBagOpen(false);
+                                  const menuEl =
+                                    document.getElementById("menu");
+                                  if (menuEl) {
+                                    menuEl.scrollIntoView({
+                                      behavior: "smooth",
+                                    });
+                                  }
+                                }}
+                                className="min-w-[155px] max-w-[155px] snap-start bg-stone-950 hover:bg-stone-900 text-white rounded-xl border border-amber-500/50 p-4 flex flex-col items-center justify-center text-center space-y-2 shrink-0 cursor-pointer transition"
+                              >
+                                <span className="h-9 w-9 rounded-full bg-amber-500 text-stone-950 font-extrabold text-base flex items-center justify-center">
+                                  →
+                                </span>
+                                <p className="text-xs font-bold text-amber-400">
+                                  Shop From Menu
+                                </p>
+                                <p className="text-[10px] text-stone-300 leading-snug">
+                                  Browse all {MENU_ITEMS.length} RoseChops dishes &amp; drinks
+                                </p>
+                              </button>
+                            </div>
+                          )}
+
+                          {/* Tab 2: Client Favorite Orders */}
+                          {upsellTab === "favorites" && (
+                            <div className="space-y-2 max-h-44 overflow-y-auto">
+                              {favoriteIds.length === 0 ? (
+                                <p className="text-xs text-stone-500 text-center py-4">
+                                  Tap ♥ on any dish to save your favorites here.
+                                </p>
+                              ) : (
+                                MENU_ITEMS.filter((d) =>
+                                  favoriteIds.includes(d.id)
+                                ).map((favDish) => (
+                                  <div
+                                    key={favDish.id}
+                                    className="flex items-center justify-between gap-2 bg-white p-2 rounded-lg border border-stone-200"
+                                  >
+                                    <div>
+                                      <p className="text-xs font-bold text-stone-900">
+                                        {favDish.name}
+                                      </p>
+                                      <p className="text-[11px] text-amber-600 font-semibold">
+                                        {favDish.price}
+                                      </p>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => addToBag(favDish, [])}
+                                      className="bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-[11px] px-2.5 py-1.5 rounded-md cursor-pointer"
+                                    >
+                                      + Add
+                                    </button>
+                                  </div>
+                                ))
+                              )}
+                            </div>
+                          )}
+
+                          {/* Tab 3: Order History Re-Order */}
+                          {upsellTab === "history" && (
+                            <div className="space-y-2 max-h-44 overflow-y-auto">
+                              {orderHistory.length === 0 ? (
+                                <p className="text-xs text-stone-500 text-center py-4">
+                                  Your past WhatsApp orders will appear here for 1-tap re-ordering.
+                                </p>
+                              ) : (
+                                orderHistory.map((past) => (
+                                  <div
+                                    key={past.id}
+                                    className="bg-white p-2.5 rounded-lg border border-stone-200 flex items-center justify-between gap-2"
+                                  >
+                                    <div>
+                                      <p className="text-[11px] font-bold text-stone-800">
+                                        {past.date} • {past.items.length} item(s)
+                                      </p>
+                                      <p className="text-[11px] text-stone-500 line-clamp-1">
+                                        {past.items
+                                          .map((i) => i.dish.name)
+                                          .join(", ")}
+                                      </p>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        past.items.forEach((item) =>
+                                          addToBag(
+                                            item.dish,
+                                            item.selectedOptions
+                                          )
+                                        );
+                                      }}
+                                      className="bg-stone-950 hover:bg-stone-800 text-amber-400 font-bold text-[11px] px-2.5 py-1.5 rounded-md shrink-0 cursor-pointer"
+                                    >
+                                      Re-order
+                                    </button>
+                                  </div>
+                                ))
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                                </div>
+                              </>
+                            )}
+                          </div>
+
+                          {bag.length > 0 && (
+                            <div className="p-6 border-t border-stone-200 bg-stone-50 space-y-4 sticky bottom-0">
+                              <div className="space-y-1.5 text-sm">
+                                <div className="flex justify-between text-stone-600">
+                                  <span>Subtotal</span>
+                                  <span>{formatNaira(subtotal)}</span>
+                                </div>
+                                {orderType === "Delivery" && (
+                                  <div className="flex justify-between text-stone-600">
+                                    <span>Delivery ({areaObj.name.split("/")[0].trim()})</span>
+                                    <span>{formatNaira(deliveryFee)}</span>
+                                  </div>
+                                )}
+                                <div className="flex justify-between text-base font-extrabold text-stone-950 pt-2 border-t border-stone-200">
+                                  <span>Total</span>
+                                  <span className="text-amber-600">
+                                    {formatNaira(grandTotal)}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="flex gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setBag([])}
+                                  className="px-3.5 py-3 rounded-lg border border-stone-300 text-xs font-semibold text-stone-600 hover:bg-stone-200 transition cursor-pointer"
+                                >
+                                  Clear
+                                </button>
+                                <a
+                                  href={buildWhatsAppCheckoutUrl()}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-lg text-sm text-center transition shadow-md"
+                                >
+                                  Send Order via WhatsApp
+                                </a>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
-                    );
-                  })}
-
-                  {/* 8th Card: Shop From Full Menu CTA */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsBagOpen(false);
-                      const menuEl =
-                        document.getElementById("menu");
-                      if (menuEl) {
-                        menuEl.scrollIntoView({
-                          behavior: "smooth",
-                        });
-                      }
-                    }}
-                    className="min-w-[155px] max-w-[155px] snap-start bg-stone-950 hover:bg-stone-900 text-white rounded-xl border border-amber-500/50 p-4 flex flex-col items-center justify-center text-center space-y-2 shrink-0 cursor-pointer transition"
-                  >
-                    <span className="h-9 w-9 rounded-full bg-amber-500 text-stone-950 font-extrabold text-base flex items-center justify-center">
-                      →
-                    </span>
-                    <p className="text-xs font-bold text-amber-400">
-                      Shop From Menu
-                    </p>
-                    <p className="text-[10px] text-stone-300 leading-snug">
-                      Browse all {MENU_ITEMS.length} RoseChops dishes &amp; drinks
-                    </p>
-                  </button>
-                </div>
-              )}
-
-              {/* Tab 2: Client Favorite Orders */}
-              {upsellTab === "favorites" && (
-                <div className="space-y-2 max-h-44 overflow-y-auto">
-                  {favoriteIds.length === 0 ? (
-                    <p className="text-xs text-stone-500 text-center py-4">
-                      Tap ♥ on any dish to save your favorites here.
-                    </p>
-                  ) : (
-                    MENU_ITEMS.filter((d) =>
-                      favoriteIds.includes(d.id)
-                    ).map((favDish) => (
-                      <div
-                        key={favDish.id}
-                        className="flex items-center justify-between gap-2 bg-white p-2 rounded-lg border border-stone-200"
-                      >
-                        <div>
-                          <p className="text-xs font-bold text-stone-900">
-                            {favDish.name}
-                          </p>
-                          <p className="text-[11px] text-amber-600 font-semibold">
-                            {favDish.price}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => addToBag(favDish, [])}
-                          className="bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-[11px] px-2.5 py-1.5 rounded-md cursor-pointer"
-                        >
-                          + Add
-                        </button>
-                      </div>
-                    ))
-                  )}
-                </div>
-              )}
-
-              {/* Tab 3: Order History Re-Order */}
-              {upsellTab === "history" && (
-                <div className="space-y-2 max-h-44 overflow-y-auto">
-                  {orderHistory.length === 0 ? (
-                    <p className="text-xs text-stone-500 text-center py-4">
-                      Your past WhatsApp orders will appear here for 1-tap re-ordering.
-                    </p>
-                  ) : (
-                    orderHistory.map((past) => (
-                      <div
-                        key={past.id}
-                        className="bg-white p-2.5 rounded-lg border border-stone-200 flex items-center justify-between gap-2"
-                      >
-                        <div>
-                          <p className="text-[11px] font-bold text-stone-800">
-                            {past.date} • {past.items.length} item(s)
-                          </p>
-                          <p className="text-[11px] text-stone-500 line-clamp-1">
-                            {past.items
-                              .map((i) => i.dish.name)
-                              .join(", ")}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            past.items.forEach((item) =>
-                              addToBag(
-                                item.dish,
-                                item.selectedOptions
-                              )
-                            );
-                          }}
-                          className="bg-stone-950 hover:bg-stone-800 text-amber-400 font-bold text-[11px] px-2.5 py-1.5 rounded-md shrink-0 cursor-pointer"
-                        >
-                          Re-order
-                        </button>
-                      </div>
-                    ))
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+                    )}
 
 
       </div>
