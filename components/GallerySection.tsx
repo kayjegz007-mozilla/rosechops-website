@@ -16,7 +16,7 @@ interface GalleryPhoto {
 const GALLERY_PHOTOS: GalleryPhoto[] = [
   {
     id: "gal-1",
-    src: "/images/jollof.jpg",
+    src: "/images/(Nigeria) Nigerian Jollof.jpeg",
     title: "Firewood-Smoked Party Jollof",
     caption:
       "Slow-cooked over seasoned Nigerian hardwood embers for that unmistakable smoky aroma, served with caramelized dodo and grilled chicken.",
@@ -24,7 +24,7 @@ const GALLERY_PHOTOS: GalleryPhoto[] = [
   },
   {
     id: "gal-2",
-    src: "/images/croaker.jpg",
+    src: "/images/clint-bustrillos-3_M4NxDo89A-unsplash.jpg",
     title: "Whole Charcoal-Grilled Croaker",
     caption:
       "Fresh Atlantic croaker marinated for 12 hours in ginger, garlic, and native spices, blistered over open flames in Wuse 2.",
@@ -32,7 +32,7 @@ const GALLERY_PHOTOS: GalleryPhoto[] = [
   },
   {
     id: "gal-3",
-    src: "/images/suya.jpg",
+    src: "/images/Izzy Ero on Instagram_ “Suya without News paper is….jpeg",
     title: "Abuja Prime Beef Suya Skewers",
     caption:
       "Hand-sliced beef tenderloin dusted with house-roasted kuli-kuli groundnut yaji spice and seared to order.",
@@ -40,7 +40,7 @@ const GALLERY_PHOTOS: GalleryPhoto[] = [
   },
   {
     id: "gal-4",
-    src: "/images/zobo.jpg",
+    src: "/images/How to Make Cold Brew Jamaica Hibiscus Iced Tea.jpeg",
     title: "Hibiscus, Pineapple & Ginger Zobo",
     caption:
       "Small-batch chilled hibiscus infusion brewed with fresh sweet pineapple, cloves, and crushed ginger root.",
@@ -48,7 +48,7 @@ const GALLERY_PHOTOS: GalleryPhoto[] = [
   },
   {
     id: "gal-5",
-    src: "/images/gizzard.jpg",
+    src: "/images/760615824561177069.jpeg",
     title: "Crispy Pepper Gizzard & Plantain (Gizdodo)",
     caption:
       "Tender char-grilled gizzards tossed with sweet ripe plantains in a fiery scotch bonnet and bell pepper glaze.",
@@ -106,7 +106,7 @@ export default function GallerySection() {
         <div className="grid lg:grid-cols-12 gap-10 items-center bg-stone-50 border border-stone-200 rounded-3xl p-6 md:p-10">
           <div className="lg:col-span-5 relative h-72 sm:h-80 w-full rounded-2xl overflow-hidden shadow-md">
             <Image
-              src="/images/croaker.jpg"
+              src="/images/louis-hansel-wVoP_Q2Bg_A-unsplash.jpg"
               alt="RoseChops Signature Charcoal Grill Craft"
               fill
               className="object-cover"
@@ -253,7 +253,7 @@ export default function GallerySection() {
                   type="button"
                   onClick={() => setLightboxIndex(null)}
                   aria-label="Close photo viewer"
-                                    className="absolute top-4 right-4 h-9 w-9 rounded-full bg-stone-950/80 hover:bg-amber-500 text-white hover:text-stone-950 font-bold text-sm transition cursor-pointer"
+                  className="absolute top-4 right-4 h-9 w-9 rounded-full bg-stone-950/80 hover:bg-amber-500 text-white hover:text-stone-950 font-bold text-sm transition cursor-pointer"
                 >
                   X
                 </button>
