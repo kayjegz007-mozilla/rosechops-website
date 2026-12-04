@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { MENU_ITEMS, MenuCategory, MenuItem } from "@/data/restaurantData";
 
@@ -72,7 +72,18 @@ function formatNaira(amount: number): string {
   return "₦" + amount.toLocaleString("en-NG");
 }
 
+const emptySubscribe = () => () => {};
+function useIsClient() {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+}
+
 export default function MenuSection() {
+  const isClient = useIsClient();
+
   const [activeCategory, setActiveCategory] = useState<"All" | MenuCategory>("All");
   const [activeDietary, setActiveDietary] = useState<"All" | DietaryTag>("All");
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -81,42 +92,56 @@ export default function MenuSection() {
   const [selectedDish, setSelectedDish] = useState<MenuItem | null>(null);
   const [chosenOptions, setChosenOptions] = useState<string[]>([]);
 
-  const [bag, setBag] = useState<BagItem[]>([]);
   const [isBagOpen, setIsBagOpen] = useState<boolean>(false);
   const [orderType, setOrderType] = useState<"Delivery" | "Pickup">("Delivery");
   const [selectedArea, setSelectedArea] = useState<string>(ABUJA_AREAS[0].name);
   const [streetAddress, setStreetAddress] = useState<string>("");
   const [customerName, setCustomerName] = useState<string>("");
 
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("Bank Transfer");
-  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
-  const [orderHistory, setOrderHistory] = useState<PastOrderRecord[]>([]);
   const [isUpsellExpanded, setIsUpsellExpanded] = useState<boolean>(false);
   const [upsellTab, setUpsellTab] = useState<"menu" | "favorites" | "history">( "menu");
-  const [hasLoadedStorage, setHasLoadedStorage] = useState<boolean>(false);
 
   // 1. Load saved cart, payment preference, favorites & order history on mount
-  useEffect(() => {
+      const [bag, setBag] = useState<BagItem[]>(() => {
+    if (typeof window === "undefined") return [];
     try {
-      const savedBag = localStorage.getItem("rosechops_bag");
-      const savedPayment = localStorage.getItem("rosechops_payment");
-      const savedFavs = localStorage.getItem("rosechops_favorites");
-      const savedHistory = localStorage.getItem("rosechops_history");
-
-      if (savedBag) setBag(JSON.parse(savedBag));
-      if (savedPayment) setPaymentMethod(savedPayment as PaymentMethod);
-      if (savedFavs) setFavoriteIds(JSON.parse(savedFavs));
-      if (savedHistory) setOrderHistory(JSON.parse(savedHistory));
+      const saved = localStorage.getItem("rosechops_bag");
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      // Ignore storage parse errors
-    } finally {
-      setHasLoadedStorage(true);
+      return [];
     }
-  }, []);
+  });
 
-  // 2. Persist changes to localStorage whenever cart or preferences update
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(() => {
+    if (typeof window === "undefined") return "Bank Transfer";
+    return (
+      (localStorage.getItem("rosechops_payment") as PaymentMethod) ||
+      "Bank Transfer"
+    );
+  });
+
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const saved = localStorage.getItem("rosechops_favorites");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [orderHistory, setOrderHistory] = useState<PastOrderRecord[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const saved = localStorage.getItem("rosechops_history");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Persist changes to localStorage whenever cart or preferences update
   useEffect(() => {
-    if (!hasLoadedStorage) return;
     try {
       localStorage.setItem("rosechops_bag", JSON.stringify(bag));
       localStorage.setItem("rosechops_payment", paymentMethod);
@@ -125,7 +150,9 @@ export default function MenuSection() {
     } catch {
       // Ignore quota errors
     }
-  }, [bag, paymentMethod, favoriteIds, orderHistory, hasLoadedStorage]);
+  }, [bag, paymentMethod, favoriteIds, orderHistory]);
+
+
 
   function toggleFavorite(dishId: string) {
     setFavoriteIds((prev) =>
@@ -295,7 +322,8 @@ export default function MenuSection() {
             >
               <span>Order Bag</span>
               <span className="bg-amber-500 text-stone-950 text-xs font-extrabold px-2 py-0.5 rounded-full">
-                {totalItemsCount}
+                {isClient ? totalItemsCount : 0}
+
               </span>
             </button>
 
@@ -410,7 +438,8 @@ export default function MenuSection() {
           <>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {paginatedItems.map((item) => {
-                const isFav = favoriteIds.includes(item.id);
+                  const isFav = isClient && favoriteIds.includes(item.id);
+
                 return (
                   <div
                     key={item.id}
@@ -574,8 +603,9 @@ export default function MenuSection() {
           </>
         )}
 
-        {/* Floating Bottom-Left Order Bag Pill */}
-        {totalItemsCount > 0 && !isBagOpen && (
+          {/* Floating Bottom-Left Order Bag Pill */}
+        {isClient && totalItemsCount > 0 && !isBagOpen && (
+
           <button
             type="button"
             onClick={() => setIsBagOpen(true)}
