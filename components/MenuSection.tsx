@@ -1084,54 +1084,54 @@ export default function MenuSection() {
                       )}
                     </div>
 
-                                </div>
-                              </>
-                            )}
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  {bag.length > 0 && (
+                    <div className="p-6 border-t border-stone-200 bg-stone-50 space-y-4 sticky bottom-0">
+                      <div className="space-y-1.5 text-sm">
+                        <div className="flex justify-between text-stone-600">
+                          <span>Subtotal</span>
+                          <span>{formatNaira(subtotal)}</span>
+                        </div>
+                        {orderType === "Delivery" && (
+                          <div className="flex justify-between text-stone-600">
+                            <span>Delivery ({areaObj.name.split("/")[0].trim()})</span>
+                            <span>{formatNaira(deliveryFee)}</span>
                           </div>
-
-                          {bag.length > 0 && (
-                            <div className="p-6 border-t border-stone-200 bg-stone-50 space-y-4 sticky bottom-0">
-                              <div className="space-y-1.5 text-sm">
-                                <div className="flex justify-between text-stone-600">
-                                  <span>Subtotal</span>
-                                  <span>{formatNaira(subtotal)}</span>
-                                </div>
-                                {orderType === "Delivery" && (
-                                  <div className="flex justify-between text-stone-600">
-                                    <span>Delivery ({areaObj.name.split("/")[0].trim()})</span>
-                                    <span>{formatNaira(deliveryFee)}</span>
-                                  </div>
-                                )}
-                                <div className="flex justify-between text-base font-extrabold text-stone-950 pt-2 border-t border-stone-200">
-                                  <span>Total</span>
-                                  <span className="text-amber-600">
-                                    {formatNaira(grandTotal)}
-                                  </span>
-                                </div>
-                              </div>
-
-                              <div className="flex gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => setBag([])}
-                                  className="px-3.5 py-3 rounded-lg border border-stone-300 text-xs font-semibold text-stone-600 hover:bg-stone-200 transition cursor-pointer"
-                                >
-                                  Clear
-                                </button>
-                                <a
-                                  href={buildWhatsAppCheckoutUrl()}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-lg text-sm text-center transition shadow-md"
-                                >
-                                  Send Order via WhatsApp
-                                </a>
-                              </div>
-                            </div>
-                          )}
+                        )}
+                        <div className="flex justify-between text-base font-extrabold text-stone-950 pt-2 border-t border-stone-200">
+                          <span>Total</span>
+                          <span className="text-amber-600">
+                            {formatNaira(grandTotal)}
+                          </span>
                         </div>
                       </div>
-                    )}
+
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setBag([])}
+                          className="px-3.5 py-3 rounded-lg border border-stone-300 text-xs font-semibold text-stone-600 hover:bg-stone-200 transition cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                        <a
+                          href={buildWhatsAppCheckoutUrl()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-lg text-sm text-center transition shadow-md"
+                        >
+                          Send Order via WhatsApp
+                        </a>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
 
       </div>
