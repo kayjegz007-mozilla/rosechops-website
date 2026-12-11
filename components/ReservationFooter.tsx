@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Logo from "@/components/Logo";
+import { getLocationShareData, ROSECHOPS_CONTACT } from "@/data/whatsapp";
 
 const DESTINATION_QUERY =
   "Plot 24 Adetokunbo Ademola Crescent, Wuse 2, Abuja";
@@ -115,28 +116,28 @@ export default function ReservationFooter() {
     );
   }
 
-  async function handleShareLocation() {
-    const shareTitle = "RoseChops Kitchen & Grill — Wuse 2, Abuja";
-    const shareText =
-      "Meet me at RoseChops Kitchen & Grill: Plot 24 Adetokunbo Ademola Crescent, Wuse 2, Abuja.";
+    async function handleShareLocation() {
+    const shareData = getLocationShareData();
 
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
         await navigator.share({
-          title: shareTitle,
-          text: shareText,
+          title: shareData.title,
+          text: shareData.text,
           url: GOOGLE_PLACE_URL,
         });
         setShareFeedback("Location shared!");
         setTimeout(() => setShareFeedback(null), 3000);
         return;
       } catch {
-        // User canceled or share sheet unavailable; fall through to clipboard copy
+        // User canceled share sheet
       }
     }
 
     if (typeof navigator !== "undefined" && navigator.clipboard) {
-      await navigator.clipboard.writeText(shareText + " " + GOOGLE_PLACE_URL);
+      await navigator.clipboard.writeText(
+        `${shareData.title} — ${DESTINATION_QUERY} (${GOOGLE_PLACE_URL})`
+      );
       setShareFeedback("Pin & address copied!");
       setTimeout(() => setShareFeedback(null), 3000);
     }
@@ -310,6 +311,21 @@ export default function ReservationFooter() {
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-stone-400 bg-stone-900/70 border border-stone-800/80 rounded-xl px-4 py-3">
             <span>Prefer another navigation app?</span>
             <div className="flex items-center gap-4 font-semibold">
+              <a
+                  href={getLocationShareData().whatsappShareUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-2.5 rounded-lg transition"
+                >
+                  Share Pin to WhatsApp ↗
+                </a>
+                <button
+                  type="button"
+                  onClick={handleShareLocation}
+                  className="inline-flex items-center justify-center gap-1.5 bg-stone-800 hover:bg-stone-700 text-amber-400 border border-stone-700 font-bold text-xs px-3.5 py-2.5 rounded-lg transition cursor-pointer"
+                >
+                  {shareFeedback || "Share via App"}
+                </button>
               <a
                 href={DEFAULT_DIRECTIONS_URL}
                 target="_blank"

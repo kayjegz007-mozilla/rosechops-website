@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { MENU_ITEMS, MenuCategory, MenuItem } from "@/data/restaurantData";
+import { buildOrderWhatsAppUrl } from "@/data/whatsapp"
 
 type DietaryTag = "Vegetarian" | "Vegan" | "Gluten-Free" | "Spicy" | "Halal";
 
@@ -260,44 +261,23 @@ export default function MenuSection() {
   const grandTotal = subtotal + deliveryFee;
 
   function buildWhatsAppCheckoutUrl(): string {
-    const lines: string[] = [
-      "Hello RoseChops! I would like to place an order:",
-      "",
-    ];
-
-    bag.forEach((item, index) => {
-      const lineTotal = formatNaira(item.unitPrice * item.quantity);
-      lines.push(
-        index + 1 + ". " + item.quantity + "x " + item.dish.name + " - " + lineTotal
-      );
-      if (item.selectedOptions.length > 0) {
-        lines.push("   Options: " + item.selectedOptions.join(", "));
-      }
+    return buildOrderWhatsAppUrl({
+      customerName,
+      orderType,
+      area: selectedArea,
+      streetAddress,
+      paymentMethod,
+      items: bag.map((item) => ({
+        name: item.dish.name,
+        quantity: item.quantity,
+        lineTotal: formatNaira(item.unitPrice * item.quantity),
+        options: item.selectedOptions,
+      })),
+      subtotal: formatNaira(subtotal),
+      deliveryFee:
+        orderType === "Delivery" ? formatNaira(deliveryFee) : "₦0 (Pickup)",
+      grandTotal: formatNaira(grandTotal),
     });
-
-    lines.push("");
-    lines.push("Subtotal: " + formatNaira(subtotal));
-    if (orderType === "Delivery") {
-      lines.push(
-        "Delivery (" + areaObj.name + "): " + formatNaira(deliveryFee)
-      );
-      if (streetAddress.trim()) {
-        lines.push("Address: " + streetAddress.trim());
-      }
-    } else {
-      lines.push("Order Type: Pickup at Wuse 2");
-    }
-    lines.push("Payment Method: " + paymentMethod);
-    lines.push("Total: " + formatNaira(grandTotal));
-
-    if (customerName.trim()) {
-      lines.push("Customer: " + customerName.trim());
-    }
-
-    return (
-      "https://wa.me" +
-      encodeURIComponent(lines.join("\n"))
-    );
   }
 
   return (
@@ -639,7 +619,7 @@ export default function MenuSection() {
                 </div>
                 <button
                   type="button"
-                                    onClick={() => setSelectedDish(null)}
+                    onClick={() => setSelectedDish(null)}
                   className="text-stone-400 hover:text-stone-900 font-bold text-lg cursor-pointer"
                 >
                   X

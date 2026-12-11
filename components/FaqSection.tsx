@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { buildFaqInquiryWhatsAppUrl, ROSECHOPS_CONTACT, } from "@/data/whatsapp";
 
 interface FaqItem {
   id: string;
@@ -49,10 +50,19 @@ const FAQ_ITEMS: FaqItem[] = [
 
 export default function FaqSection() {
   const [openId, setOpenId] = useState<string | null>("faq-1");
+  const [careTopic, setCareTopic] = useState<
+    "General Question" | "Complaint / Order Issue"
+  >("General Question");
+  const [careMessage, setCareMessage] = useState<string>("");
 
   function toggleFaq(id: string) {
     setOpenId((prev) => (prev === id ? null : id));
   }
+
+  const supportWhatsAppUrl = buildFaqInquiryWhatsAppUrl({
+    topic: careTopic,
+    question: careMessage,
+  });
 
   return (
     <section
@@ -60,7 +70,6 @@ export default function FaqSection() {
       className="py-20 px-6 bg-stone-50 text-stone-900 border-t border-stone-200"
     >
       <div className="max-w-3xl mx-auto">
-        
         {/* Section Header */}
         <div className="text-center mb-12 space-y-2">
           <p className="text-amber-600 font-semibold text-sm uppercase tracking-wider">
@@ -117,26 +126,80 @@ export default function FaqSection() {
           })}
         </div>
 
-        {/* Still Have Questions Prompt */}
-        <div className="mt-10 text-center bg-white border border-stone-200 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="text-left">
-            <p className="font-bold text-stone-900 text-sm">
-              Have a special dietary or event question?
-            </p>
-            <p className="text-xs text-stone-500">
-              Our Wuse 2 front-of-house team replies within minutes on WhatsApp.
-            </p>
-          </div>
-          <a
-            href="https://wa.me."
-            target="_blank"
-            rel="noopener noreferrer"
-            className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-5 py-3 rounded-lg transition shrink-0"
-          >
-            Ask on WhatsApp ↗
-          </a>
-        </div>
+        {/* Customer Care, Questions & Complaints Desk */}
+        <div className="mt-10 bg-white border border-stone-200 rounded-2xl p-6 space-y-4 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="font-bold text-stone-900 text-base">
+                Customer Care, Questions &amp; Order Feedback
+              </p>
+              <p className="text-xs text-stone-500">
+                Call{" "}
+                <a
+                  href={ROSECHOPS_CONTACT.telHref}
+                  className="font-bold text-stone-800 hover:text-amber-600 underline"
+                >
+                  {ROSECHOPS_CONTACT.displayPhone}
+                </a>{" "}
+                or send a direct ticket to our Wuse 2 manager on WhatsApp.
+              </p>
+            </div>
 
+            {/* Ticket Type Toggle */}
+            <div className="inline-flex bg-stone-100 p-1 rounded-xl shrink-0">
+              <button
+                type="button"
+                onClick={() => setCareTopic("General Question")}
+                className={
+                  careTopic === "General Question"
+                    ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-stone-950 text-amber-400 cursor-pointer"
+                    : "px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-600 cursor-pointer"
+                }
+              >
+                Question
+              </button>
+              <button
+                type="button"
+                onClick={() => setCareTopic("Complaint / Order Issue")}
+                className={
+                  careTopic === "Complaint / Order Issue"
+                    ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white cursor-pointer"
+                    : "px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-600 cursor-pointer"
+                }
+              >
+                Complaint / Issue
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-3">
+            <input
+              type="text"
+              value={careMessage}
+              onChange={(e) => setCareMessage(e.target.value)}
+              placeholder={
+                careTopic === "Complaint / Order Issue"
+                  ? "Briefly describe your complaint or order reference..."
+                  : "Type your question for our Wuse 2 team..."
+              }
+              className="flex-grow bg-stone-50 border border-stone-200 rounded-xl px-4 py-3 text-sm text-stone-900 focus:outline-none focus:border-amber-500"
+            />
+            <a
+              href={supportWhatsAppUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={
+                careTopic === "Complaint / Order Issue"
+                  ? "bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs px-5 py-3.5 rounded-xl transition shrink-0 flex items-center justify-center"
+                  : "bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-5 py-3.5 rounded-xl transition shrink-0 flex items-center justify-center"
+              }
+            >
+              {careTopic === "Complaint / Order Issue"
+                ? "Send Complaint on WhatsApp ↗"
+                : "Ask on WhatsApp ↗"}
+            </a>
+          </div>
+        </div>
       </div>
     </section>
   );

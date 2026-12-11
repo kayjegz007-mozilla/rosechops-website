@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { buildCateringQuoteWhatsAppUrl, ROSECHOPS_CONTACT, } from "@/data/whatsapp";
 
 const CATERING_PACKAGES = [
   {
@@ -55,25 +56,19 @@ export default function CateringSection() {
   const [submitted, setSubmitted] = useState(false);
 
   function buildWhatsAppQuoteUrl(): string {
-    const lines = [
-      "Hello RoseChops Events Team! I'd like to request a catering/event quote:",
-      "",
-      "Name: " + (fullName.trim() || "Guest"),
-      "Phone: " + (phone.trim() || "Not provided"),
-      "Event Type: " + eventType,
-      "Estimated Guests: " + guestCount,
-      "Event Date: " + (eventDate || "Flexible"),
-      "Abuja Venue / Area: " + (locationArea.trim() || "RoseChops Wuse 2 Lounge"),
-    ];
-
-    if (notes.trim()) {
-      lines.push("Menu / Special Requests: " + notes.trim());
-    }
-
-    return (
-      "https://wa.me" +
-      encodeURIComponent(lines.join("\n"))
-    );
+    return buildCateringQuoteWhatsAppUrl({
+      eventType,
+      guestCount,
+      eventDate,
+      notes: [
+        fullName.trim() ? `Client: ${fullName.trim()}` : "",
+        phone.trim() ? `Phone: ${phone.trim()}` : "",
+        locationArea.trim() ? `Abuja Area: ${locationArea.trim()}` : "",
+        notes.trim(),
+      ]
+        .filter(Boolean)
+        .join(" | "),
+    });
   }
 
   function handleFormSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -201,15 +196,16 @@ export default function CateringSection() {
               Tell us your event date, headcount, and favorite RoseChops dishes. Submit the form below or send your inquiry directly to our Abuja events coordinator on WhatsApp.
             </p>
             <div className="pt-2 space-y-1 text-xs text-stone-400">
-              <p>
-                <span className="text-white font-semibold">Catering Hotline:</span>{" "}
-                +234 800 ROSECHOPS
-              </p>
-              <p>
-                <span className="text-white font-semibold">Service Area:</span>{" "}
-                All Abuja Districts (FCT)
-              </p>
-            </div>
+            <p>
+              <span className="text-white font-semibold">Catering Hotline:</span>{" "}
+              <a
+                href={ROSECHOPS_CONTACT.telHref}
+                className="text-amber-400 hover:text-amber-300 font-semibold underline"
+              >
+                {ROSECHOPS_CONTACT.displayPhone}
+              </a>
+          </p>
+          </div>
           </div>
 
           <div className="lg:col-span-3">
