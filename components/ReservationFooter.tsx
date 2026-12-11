@@ -385,7 +385,7 @@ export default function ReservationFooter() {
               href="tel:+2348007673246"
               className="text-base font-bold text-amber-400 hover:underline"
             >
-              +234 800 ROSECHOPS
+              +234 810 412 8872
             </a>
           </div>
         </div>

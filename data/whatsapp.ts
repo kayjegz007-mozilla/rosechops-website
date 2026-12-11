@@ -1,11 +1,11 @@
 export const ROSECHOPS_CONTACT = {
-  // International format for WhatsApp links (234 + number without leading 0)
-  whatsappDigits: "2348104128872", // Replace with your actual RoseChops number
-  // Display format shown across Navbar, Footer, FAQ & Contact sections
-  displayPhone: "+234 810 412 8872", // Replace with your actual display number
+  whatsappDigits: "2348104128872",
+  displayPhone: "+234 810 412 8872",
   telHref: "tel:+2348104128872",
-  locationName: "RoseChops Grill & Lounge, Wuse 2, Abuja",
-  mapsPinUrl: "https://google.com",
+  locationName:
+    "RoseChops Kitchen & Grill, Plot 24 Adetokunbo Ademola Crescent, Wuse 2, Abuja",
+  mapsPinUrl:
+    "https://google.com",
 };
 
 export interface WhatsAppOrderItem {
@@ -27,7 +27,12 @@ export interface WhatsAppOrderPayload {
   grandTotal: string;
 }
 
-// 1. FOOD ORDER TICKET (From Checkout Bag)
+function createWhatsAppChatUrl(message: string): string {
+  const base = "https://wa.me" + ROSECHOPS_CONTACT.whatsappDigits;
+  return base + "?text=" + encodeURIComponent(message);
+}
+
+// 1. FOOD ORDER RECEIPT (Checkout Bag)
 export function buildOrderWhatsAppUrl(order: WhatsAppOrderPayload): string {
   const itemLines = order.items.map((item, idx) => {
     const opts =
@@ -65,12 +70,10 @@ export function buildOrderWhatsAppUrl(order: WhatsAppOrderPayload): string {
     "Please confirm availability & prep time."
   );
 
-  return `https://wa.me{ROSECHOPS_CONTACT.whatsappDigits}?text=${encodeURIComponent(
-    lines.join("\n")
-  )}`;
+  return createWhatsAppChatUrl(lines.join("\n"));
 }
 
-// 2. CUSTOMER CARE / FAQ / COMPLAINT TICKET (From FAQ Section)
+// 2. CUSTOMER CARE / COMPLAINT / FAQ INQUIRY (FAQ Section)
 export function buildFaqInquiryWhatsAppUrl(params?: {
   topic?: string;
   question?: string;
@@ -89,15 +92,13 @@ export function buildFaqInquiryWhatsAppUrl(params?: {
     params?.question?.trim() ||
       "Hello RoseChops Customer Care, I have a question from your website:",
     "━━━━━━━━━━━━━━━━━━━━",
-    "Sent via RoseChops Website FAQ",
+    "Sent via RoseChops Customer Care",
   ];
 
-  return `https://wa.me{ROSECHOPS_CONTACT.whatsappDigits}?text=${encodeURIComponent(
-    lines.join("\n")
-  )}`;
+  return createWhatsAppChatUrl(lines.join("\n"));
 }
 
-// 3. CATERING / CUSTOM MENU QUOTE TICKET (From CateringSection)
+// 3. CATERING / CUSTOM MENU QUOTE (Catering Section)
 export function buildCateringQuoteWhatsAppUrl(params: {
   eventType?: string;
   guestCount?: string;
@@ -112,23 +113,28 @@ export function buildCateringQuoteWhatsAppUrl(params: {
     `📅 *Event Date:* ${params.eventDate || "Flexible"}`,
     "",
     "📋 *Custom Menu Notes:*",
-    params.notes?.trim() || "Please share your Abuja event catering menu & pricing.",
+    params.notes?.trim() ||
+      "Please share your Abuja event catering menu & pricing.",
     "━━━━━━━━━━━━━━━━━━━━",
     "Sent via RoseChops Catering Desk",
   ];
 
-  return `https://wa.me{ROSECHOPS_CONTACT.whatsappDigits}?text=${encodeURIComponent(
-    lines.join("\n")
-  )}`;
+  return createWhatsAppChatUrl(lines.join("\n"));
 }
 
-// 4. SHARE ABUJA LOCATION PIN TO CONTACTS / WHATSAPP / ANY APP (From ReservationFooter)
+// 4. SHARE ABUJA PIN TO CONTACTS / WHATSAPP / ANY APP (Footer Map)
 export function getLocationShareData() {
-  const shareText = `📍 *${ROSECHOPS_CONTACT.locationName}*\nCome join me at RoseChops in Wuse 2, Abuja!\n\nGoogle Maps Pin: ${ROSECHOPS_CONTACT.mapsPinUrl}`;
+  const shareText =
+    "📍 *" +
+    ROSECHOPS_CONTACT.locationName +
+    "*\nCome join me at RoseChops in Wuse 2, Abuja!\n\nGoogle Maps Pin: " +
+    ROSECHOPS_CONTACT.mapsPinUrl;
+
   return {
     title: ROSECHOPS_CONTACT.locationName,
     text: shareText,
     url: ROSECHOPS_CONTACT.mapsPinUrl,
-    whatsappShareUrl: `https://wa.me{encodeURIComponent(shareText)}`,
+    whatsappShareUrl:
+      "https://wa.me" + encodeURIComponent(shareText),
   };
 }
