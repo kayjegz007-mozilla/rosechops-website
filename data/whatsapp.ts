@@ -28,8 +28,10 @@ export interface WhatsAppOrderPayload {
 }
 
 function createWhatsAppChatUrl(message: string): string {
-  const base = "https://wa.me" + ROSECHOPS_CONTACT.whatsappDigits;
-  return base + "?text=" + encodeURIComponent(message);
+  const url = new URL("https://whatsapp.com");
+  url.searchParams.set("phone", ROSECHOPS_CONTACT.whatsappDigits);
+  url.searchParams.set("text", message);
+  return url.toString();
 }
 
 // 1. FOOD ORDER RECEIPT (Checkout Bag)
@@ -124,17 +126,14 @@ export function buildCateringQuoteWhatsAppUrl(params: {
 
 // 4. SHARE ABUJA PIN TO CONTACTS / WHATSAPP / ANY APP (Footer Map)
 export function getLocationShareData() {
-  const shareText =
-    "📍 *" +
-    ROSECHOPS_CONTACT.locationName +
-    "*\nCome join me at RoseChops in Wuse 2, Abuja!\n\nGoogle Maps Pin: " +
-    ROSECHOPS_CONTACT.mapsPinUrl;
+  const shareText = `📍 *${ROSECHOPS_CONTACT.locationName}*\nCome join me at RoseChops in Wuse 2, Abuja!\n\nGoogle Maps Pin: ${ROSECHOPS_CONTACT.mapsPinUrl}`;
+  const shareUrl = new URL("https://whatsapp.com");
+  shareUrl.searchParams.set("text", shareText);
 
   return {
     title: ROSECHOPS_CONTACT.locationName,
     text: shareText,
     url: ROSECHOPS_CONTACT.mapsPinUrl,
-    whatsappShareUrl:
-      "https://wa.me" + encodeURIComponent(shareText),
+    whatsappShareUrl: shareUrl.toString(),
   };
 }

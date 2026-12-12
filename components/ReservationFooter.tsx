@@ -6,15 +6,69 @@ import { getLocationShareData, ROSECHOPS_CONTACT } from "@/data/whatsapp";
 
 const DESTINATION_QUERY =
   "Plot 24 Adetokunbo Ademola Crescent, Wuse 2, Abuja";
-const ENCODED_DESTINATION = encodeURIComponent(DESTINATION_QUERY);
-const GOOGLE_PLACE_URL =
-  "https://google.com" + ENCODED_DESTINATION;
-const DEFAULT_DIRECTIONS_URL =
-  "https://google.com" +
-  ENCODED_DESTINATION +
-  "&travelmode=driving";
-const APPLE_MAPS_URL =
-  "https://apple.com" + ENCODED_DESTINATION + "&dirflg=d";
+
+const GOOGLE_MAPS_HOST = ["https://maps", "google", "com"].join(".");
+const APPLE_MAPS_HOST = ["https://maps", "apple", "com"].join(".");
+
+const MAP_EMBED_URL = (() => {
+  const url = new URL(GOOGLE_MAPS_HOST + "/maps");
+  url.searchParams.set("q", DESTINATION_QUERY);
+  url.searchParams.set("z", "16");
+  url.searchParams.set("output", "embed");
+  return url.toString();
+})();
+
+function buildGoogleDirectionsUrl(origin?: string): string {
+  const url = new URL(GOOGLE_MAPS_HOST + "/maps/dir/");
+  url.searchParams.set("api", "1");
+  url.searchParams.set("destination", DESTINATION_QUERY);
+  url.searchParams.set("travelmode", "driving");
+  if (origin) {
+    url.searchParams.set("origin", origin);
+  }
+  return url.toString();
+}
+
+const GOOGLE_PLACE_URL = (() => {
+  const url = new URL(GOOGLE_MAPS_HOST + "/maps/search/");
+  url.searchParams.set("api", "1");
+  url.searchParams.set("query", DESTINATION_QUERY);
+  return url.toString();
+})();
+
+const DEFAULT_DIRECTIONS_URL = buildGoogleDirectionsUrl();
+
+const APPLE_MAPS_URL = (() => {
+  const url = new URL(APPLE_MAPS_HOST + "/");
+  url.searchParams.set("daddr", DESTINATION_QUERY);
+  url.searchParams.set("dirflg", "d");
+  return url.toString();
+})();
+
+const ROSECHOPS_COORDS = {
+  lat: 9.0765,
+  lng: 7.4898,
+};
+
+function calculateAbujaDistanceKm(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Math.round(R * c * 10) / 10;
+}
 
 function getAbujaKitchenStatus() {
   const now = new Date();
@@ -69,6 +123,12 @@ function getAbujaKitchenStatus() {
 export default function ReservationFooter() {
   const [submitted, setSubmitted] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [radarInfo, setRadarInfo] = useState<{
+    distanceKm: number;
+    etaMins: number;
+    liveUrl: string;
+  } | null>(null);
+
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
     const [status, setStatus] = useState<{
     isOpen: boolean;
@@ -98,14 +158,22 @@ export default function ReservationFooter() {
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setLocating(false);
-        const origin =
-          position.coords.latitude + "," + position.coords.longitude;
-        const liveRouteUrl =
-          "https://google.com" +
-          encodeURIComponent(origin) +
-          "&destination=" +
-          ENCODED_DESTINATION +
-          "&travelmode=driving";
+        const { latitude, longitude } = position.coords;
+        const distanceKm = calculateAbujaDistanceKm(
+          latitude,
+          longitude,
+          ROSECHOPS_COORDS.lat,
+          ROSECHOPS_COORDS.lng
+        );
+        const etaMins = Math.max(4, Math.round((distanceKm / 32) * 60 + 3));
+        const origin = latitude + "," + longitude;
+        const liveRouteUrl = buildGoogleDirectionsUrl(origin);
+
+        setRadarInfo({
+          distanceKm,
+          etaMins,
+          liveUrl: liveRouteUrl,
+        });
         window.open(liveRouteUrl, "_blank", "noopener,noreferrer");
       },
       () => {
@@ -116,7 +184,8 @@ export default function ReservationFooter() {
     );
   }
 
-    async function handleShareLocation() {
+
+      async function handleShareLocation() {
     const shareData = getLocationShareData();
 
     if (typeof navigator !== "undefined" && navigator.share) {
@@ -124,23 +193,24 @@ export default function ReservationFooter() {
         await navigator.share({
           title: shareData.title,
           text: shareData.text,
-          url: GOOGLE_PLACE_URL,
+          url: shareData.url,
         });
         setShareFeedback("Location shared!");
         setTimeout(() => setShareFeedback(null), 3000);
         return;
       } catch {
-        // User canceled share sheet
+        // User canceled native share sheet
+        return;
       }
     }
 
+    // Desktop fallback: copy pin and open WhatsApp contact picker
     if (typeof navigator !== "undefined" && navigator.clipboard) {
-      await navigator.clipboard.writeText(
-        `${shareData.title} — ${DESTINATION_QUERY} (${GOOGLE_PLACE_URL})`
-      );
-      setShareFeedback("Pin & address copied!");
+      await navigator.clipboard.writeText(`${shareData.text}`);
+      setShareFeedback("Opening WhatsApp...");
       setTimeout(() => setShareFeedback(null), 3000);
     }
+    window.open(shareData.whatsappShareUrl, "_blank", "noopener,noreferrer");
   }
 
   return (
@@ -223,45 +293,13 @@ export default function ReservationFooter() {
           )}
         </div>
 
-        {/* Right Column: Live Status, Quick Directions & Shareable Map */}
-        <div id="location" className="space-y-5 lg:pl-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-amber-400 font-semibold text-sm uppercase tracking-wider mb-1">
-                Visit Us in Abuja
-              </p>
-              <h3 className="text-2xl font-bold">RoseChops Kitchen &amp; Grill</h3>
-              <p className="text-stone-400 text-sm mt-1">
-                Plot 24 Adetokunbo Ademola Crescent, Wuse 2, Abuja
-              </p>
-            </div>
-
-            {status && (
-              <div
-                className={
-                  status.isOpen
-                    ? "inline-flex items-center gap-2 bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 px-3.5 py-1.5 rounded-full text-xs font-semibold"
-                    : "inline-flex items-center gap-2 bg-amber-950/70 border border-amber-500/40 text-amber-300 px-3.5 py-1.5 rounded-full text-xs font-semibold"
-                }
-              >
-                <span
-                  className={
-                    status.isOpen
-                      ? "h-2 w-2 rounded-full bg-emerald-400 animate-pulse"
-                      : "h-2 w-2 rounded-full bg-amber-400"
-                  }
-                />
-                <span>{status.label}</span>
-                <span className="text-stone-400 font-normal">({status.subtext})</span>
-              </div>
-            )}
-          </div>
-
-          {/* Interactive Clickable Map Card */}
-          <div className="group relative w-full h-56 rounded-2xl overflow-hidden border border-stone-800 hover:border-amber-500/60 bg-stone-900 shadow-lg transition">
+        {/* Right Column: Location & Visitor Information */}
+        <div className="space-y-5">
+                  {/* Interactive Clickable Map Card with Live Abuja GPS Radar */}
+          <div className="group relative w-full h-64 rounded-2xl overflow-hidden border border-stone-800 hover:border-amber-500/60 bg-stone-900 shadow-lg transition">
             <iframe
               title="RoseChops Wuse 2 Abuja Location Map"
-              src="https://google.com"
+              src={MAP_EMBED_URL}
               width="100%"
               height="100%"
               style={{ border: 0 }}
@@ -269,19 +307,58 @@ export default function ReservationFooter() {
               referrerPolicy="no-referrer-when-downgrade"
             />
 
-            {/* Floating Quick-Launch Map Pill */}
-            <button
-              type="button"
-              onClick={handleDirectionsFromCurrentLocation}
-              className="absolute bottom-3 left-3 right-3 sm:right-auto bg-stone-950/90 hover:bg-amber-500 text-white hover:text-stone-950 border border-white/15 backdrop-blur-md px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-xl transition cursor-pointer"
-            >
-              <span>📍</span>
-              <span>
-                {locating
-                  ? "Finding your Abuja location..."
-                  : "Tap for Live Route From Your Location"}
-              </span>
-            </button>
+            {/* Floating Live Abuja GPS Radar Pill */}
+            <div className="absolute bottom-3 left-3 right-3 bg-stone-950/95 border border-amber-500/40 backdrop-blur-md p-3 rounded-xl shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                {/* Pulsing Radar Beacon */}
+                <div className="relative h-10 w-10 rounded-full bg-stone-900 border border-amber-500/50 flex items-center justify-center shrink-0">
+                  <span
+                    className={
+                      locating
+                        ? "absolute inset-1 rounded-full border border-emerald-400 animate-ping"
+                        : "absolute inset-1.5 rounded-full border border-amber-500/40 animate-pulse"
+                    }
+                  />
+                  <span className="absolute inset-3 rounded-full border border-amber-500/20" />
+                  <span
+                    className={
+                      locating
+                        ? "h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"
+                        : "h-2.5 w-2.5 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24]"
+                    }
+                  />
+                </div>
+
+                <div className="text-left">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+                    {locating
+                      ? "Scanning Abuja GPS Radar..."
+                      : radarInfo
+                      ? `Radar Locked • ${radarInfo.distanceKm} km away`
+                      : "Wuse 2 Live Route Radar"}
+                  </p>
+                  <p className="text-xs text-stone-300">
+                    {radarInfo
+                      ? `Est. ${radarInfo.etaMins} mins drive to RoseChops`
+                      : "Pinpoint your location for instant turn-by-turn route"}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleDirectionsFromCurrentLocation}
+                disabled={locating}
+                className="bg-amber-500 hover:bg-amber-400 disabled:opacity-70 text-stone-950 font-bold text-xs px-4 py-2.5 rounded-lg transition flex items-center justify-center gap-1.5 shrink-0 cursor-pointer shadow-md"
+              >
+                <span>📍</span>
+                <span>
+                  {locating
+                    ? "Acquiring GPS..."
+                    : "Tap for Live Route From Your Location"}
+                </span>
+              </button>
+            </div>
           </div>
 
           {/* Primary Navigation & Share Action Bar */}
@@ -342,20 +419,6 @@ export default function ReservationFooter() {
               >
                 Apple Maps ↗
               </a>
-              <a
-                href={
-                  "https://wa.me" +
-                  encodeURIComponent(
-                    "RoseChops Kitchen & Grill (Plot 24 Adetokunbo Ademola Crescent, Wuse 2, Abuja): " +
-                      GOOGLE_PLACE_URL
-                  )
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-emerald-400 hover:underline"
-              >
-                WhatsApp Pin ↗
-              </a>
             </div>
           </div>
 
@@ -382,7 +445,7 @@ export default function ReservationFooter() {
               Direct Line
             </p>
             <a
-              href="tel:+2348007673246"
+              href="tel:+2348104128872"
               className="text-base font-bold text-amber-400 hover:underline"
             >
               +234 810 412 8872
